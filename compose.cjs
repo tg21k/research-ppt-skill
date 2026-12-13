@@ -47,9 +47,14 @@ function picture(slide, node, rect, dir, id) {
   const { imageSize } = local('image-size');
   const p = node.image;
   ok(string(p) && !path.isAbsolute(p) && !/[:\\]/.test(p), 'Use relative image paths with /');
-  const file = fs.realpathSync(path.resolve(dir,p));
-  const rel = path.relative(fs.realpathSync(dir), file);
-  ok(!path.isAbsolute(rel) && rel.split(path.sep)[0] !== '..', 'Keep images under the input directory');
+  function checkPath(root, file) {
+    const rel = path.relative(root,file);
+    ok(!path.isAbsolute(rel) && rel.split(path.sep)[0] !== '..', 'Keep images under the input directory');
+  }
+  const input = path.resolve(dir,p);
+  checkPath(dir,input);
+  const file = fs.realpathSync(input);
+  checkPath(fs.realpathSync(dir),file);
   ok(fs.statSync(file).isFile(), 'Expected an image file');
   const bytes = fs.readFileSync(file);
   const { width, height, type, orientation } = imageSize(bytes);
@@ -59,6 +64,7 @@ function picture(slide, node, rect, dir, id) {
   const b = [x+(w-width*k)/2, y+(h-height*k)/2, width*k, height*k];
   const data = 'data:image/' + (type === 'jpg' ? 'jpeg' : 'png') + ';base64,' + bytes.toString('base64');
   slide.addImage({...box(b), data, altText:node.alt || '', objectName:id});
+  return b;
 }
 function makeSlide(pptx, page, pageNo, theme, dir) {
   const slide = pptx.addSlide();
@@ -89,7 +95,7 @@ function makeSlide(pptx, page, pageNo, theme, dir) {
       return;
     }
     if (k === 'flow') {
-      edges.push(...drawFlow(slide,n.flow,r,id,pt,theme,{ok,positive,string,list,color,box,checkSpace}));
+      edges.push(...drawFlow(slide,n.flow,r,id,pt,theme,{ok,positive,string,list,color,box,checkSpace,picture,dir}));
     } else if (k === 'text') {
       ok(string(n.text), id + ' empty text');
       const pad = n.fill ? 14 : 0, align = n.align || 'left', valign = n.valign || 'middle';

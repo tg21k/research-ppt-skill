@@ -20,7 +20,7 @@ function facing(a,b) {
 }
 
 function drawFlow(slide, flow, rect, path, pt, theme, utils) {
-  const {ok, positive, string, list, color, box, checkSpace} = utils;
+  const {ok, positive, string, list, color, box, checkSpace, picture, dir} = utils;
   const [x,y,w,h] = rect;
   ok(flow && positive(flow.width) && positive(flow.height) &&
       list(flow.nodes) && list(flow.edges), path + ': expected flow width, height, nodes and edges');
@@ -30,14 +30,24 @@ function drawFlow(slide, flow, rect, path, pt, theme, utils) {
     ok(n && string(n.id) && /^[\p{L}\p{N}_.-]+$/u.test(n.id) && !nodes.has(n.id),
       path + ': missing, invalid or duplicate node id ' + n?.id);
     const name = path + '.node.' + n.id;
-    ok(string(n.text) && Number.isFinite(n.x) && Number.isFinite(n.y) && n.x >= 0 && n.y >= 0 &&
+    ok(Number.isFinite(n.x) && Number.isFinite(n.y) && n.x >= 0 && n.y >= 0 &&
       positive(n.w) && positive(n.h) && n.x+n.w <= flow.width && n.y+n.h <= flow.height,
-      name + ': missing text or invalid node bounds');
+      name + ': invalid node bounds');
+    const bounds = [x+n.x*sx, y+n.y*sy, n.w*sx, n.h*sy];
+    if ('image' in n) {
+      ok(Object.keys(n).every(k => ['id','image','alt','x','y','w','h'].includes(k)) &&
+        (n.alt === undefined || typeof n.alt === 'string'),
+        name + ': image nodes accept only id, image, optional alt text and x/y/w/h');
+      // Map the fitted picture, not its larger placeholder, back into the flow grid.
+      const [left,top,width,height] = picture(slide,n,bounds,dir,name);
+      nodes.set(n.id,{name,x:(left-x)/sx,y:(top-y)/sy,w:width/sx,h:height/sy});
+      continue;
+    }
+    ok(string(n.text), name + ': missing text or image');
     const shape = n.shape ?? 'rect', fontSize = n.pt ?? pt, align = n.align ?? 'center';
     ok(['rect','roundRect','diamond'].includes(shape) && positive(fontSize) &&
       ['left','center','right'].includes(align) &&
       [n.bold,n.label].every(v => v === undefined || typeof v === 'boolean'), name + ': invalid style');
-    const bounds = [x+n.x*sx, y+n.y*sy, n.w*sx, n.h*sy];
     const pad = n.label ? 0 : 5;
     const available = shape === 'diamond' ? 0.5 : 1;
     checkSpace(n.text,fontSize,bounds[2]*available-pad*2,bounds[3]*available-pad,name);
