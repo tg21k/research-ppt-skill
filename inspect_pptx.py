@@ -137,6 +137,29 @@ def bounds(tree, width, height):
     return outside, skipped, largest
 
 
+def connector_stats(tree):
+    """Check slide-local references, not the rendered paths or inferred arrow semantics."""
+    ids = Counter()
+    for obj in tree.iter():
+        if tag(obj) in ("sp", "pic", "cxnSp", "graphicFrame", "grpSp", "contentPart"):
+            props = obj.find("*/{*}cNvPr")
+            if props is not None and props.get("id"):
+                ids[props.get("id")] += 1
+    lines = tree.findall(".//{*}cxnSp")
+    bound = loose = broken_count = 0
+    for line in lines:
+        ends = [line.find("{*}nvCxnSpPr/{*}cNvCxnSpPr/{*}" + key)
+                for key in ("stCxn", "endCxn")]
+        if any(e is not None and ids[e.get("id")] != 1 for e in ends):
+            broken_count += 1
+        elif any(e is None for e in ends):
+            loose += 1
+        else:
+            bound += 1
+    return dict(connectors=len(lines), attached=bound, free_lines=loose,
+                broken_connectors=broken_count)
+
+
 def inspect_pptx(source, min_pt=14):
     styles = {k: Counter() for k in ("pt", "ea", "latin", "text_colors_by_run", "shape_fills")}
     pages = []
@@ -176,6 +199,7 @@ def inspect_pptx(source, min_pt=14):
                 page=i, hidden=slide.get("show") in ("0", "false"), chars=chars,
                 tables=counts["tbl"], charts=counts["chart"], pictures=counts["pic"],
                 groups=counts["grpSp"], notes_chars=notes,
+                **connector_stats(tree),
                 smallest_pt=min(sizes, default=None), small_chars=sum(n for pt, n in sizes.items() if pt < min_pt),
                 outside=outside, skipped_geometry=skipped, broken_refs=missing,
                 possible_flat_image=fraction >= .90 and chars <= 8 and not counts["chart"] and not counts["tbl"],
@@ -212,7 +236,7 @@ def main():
         for k, values in report["top_styles"].items():
             print(k, values)
         print(LIMITS)
-    return 1 if any(p["broken_refs"] for p in report["pages"]) else 0
+    return 1 if any(p["broken_refs"] or p["broken_connectors"] for p in report["pages"]) else 0
 
 
 if __name__ == "__main__":

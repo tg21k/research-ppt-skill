@@ -4,6 +4,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { createRequire } = require('node:module');
+const { drawFlow, attachEdges } = require('./flow.cjs');
 const local = createRequire(path.resolve('package.json'));
 const inches = px => px / 96;
 const box = ([x,y,w,h]) => ({ x:inches(x), y:inches(y), w:inches(w), h:inches(h) });
@@ -61,6 +62,7 @@ function picture(slide, node, rect, dir, id) {
 }
 function makeSlide(pptx, page, pageNo, theme, dir) {
   const slide = pptx.addSlide();
+  const edges = [];
   const { font, ink, blue, red } = theme;
   slide.background = { color:'FFFFFF' };
   function fill(rect, rgb, name) {
@@ -70,7 +72,7 @@ function makeSlide(pptx, page, pageNo, theme, dir) {
   function draw(n, r, id) {
     ok(n && typeof n === 'object', id + ' needs a node');
     const [x,y,w,h] = r;
-    const keys = ['cols','rows','text','image','table','chart'].filter(k => k in n);
+    const keys = ['cols','rows','text','image','table','chart','flow'].filter(k => k in n);
     ok(keys.length === 1, id + ' needs exactly one layout or object');
     const k = keys[0], pt = n.pt ?? (k === 'table' ? 16 : 18);
     ok(positive(pt) && positive(w) && positive(h), id + ' invalid geometry or font');
@@ -86,7 +88,9 @@ function makeSlide(pptx, page, pageNo, theme, dir) {
       });
       return;
     }
-    if (k === 'text') {
+    if (k === 'flow') {
+      edges.push(...drawFlow(slide,n.flow,r,id,pt,theme,{ok,positive,string,list,color,box,checkSpace}));
+    } else if (k === 'text') {
       ok(string(n.text), id + ' empty text');
       const pad = n.fill ? 14 : 0, align = n.align || 'left', valign = n.valign || 'middle';
       ok(['left','center','right'].includes(align) && ['top','middle','bottom'].includes(valign), 'Invalid alignment');
@@ -145,6 +149,7 @@ function makeSlide(pptx, page, pageNo, theme, dir) {
     ok(string(page.notes) || (list(page.notes) && page.notes.every(string)), 'Invalid notes');
     slide.addNotes(Array.isArray(page.notes) ? page.notes.join('\n') : page.notes);
   }
+  return edges;
 }
 async function compose(spec,dir) {
   const PptxGenJS = local('pptxgenjs');
@@ -156,8 +161,8 @@ async function compose(spec,dir) {
   const theme = {font:spec.font || 'Microsoft YaHei',ink:color(spec.ink || '101820'),
     blue:color(spec.blue || '2F4F88'),red:color(spec.red || 'C00000')};
   pptx.theme = {headFontFace:theme.font,bodyFontFace:theme.font,lang:spec.lang || 'zh-CN'};
-  spec.slides.forEach((p,i) => {
-    try { makeSlide(pptx,p,i+1,theme,dir); }
+  const links = spec.slides.map((p,i) => {
+    try { return makeSlide(pptx,p,i+1,theme,dir); }
     catch (err) { throw new Error('Slide ' + (i+1) + ': ' + err.message); }
   });
   const bytes = await pptx.write({outputType:'nodebuffer'});
@@ -176,7 +181,9 @@ async function compose(spec,dir) {
       ids.add(id);
       return '<p:cNvPr id="' + id + '"';
     });
-    if (clean !== xml) zip.file(part.name,clean);
+    const pageNo = Number(part.name.match(/slide(\d+)\.xml$/)[1]);
+    const final = attachEdges(clean,links[pageNo-1],ids);
+    if (final !== xml) zip.file(part.name,final);
   }
   return zip.generateAsync({type:'nodebuffer',compression:'DEFLATE'});
 }

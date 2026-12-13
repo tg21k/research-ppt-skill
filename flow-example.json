@@ -1,0 +1,37 @@
+{
+  "title": "访谈材料的双人编码与分歧复核",
+  "slides": [{
+    "title": "两位研究者如何处理访谈编码分歧？",
+    "body": {
+      "pt": 16,
+      "flow": {
+        "width": 1208, "height": 539,
+        "nodes": [
+          {"id":"source","text":"固定访谈片段编号\n使用同一版编码手册","x":6,"y":160,"w":214,"h":92,"bold":true,"fill":"2F4F88","color":"FFFFFF"},
+          {"id":"a","text":"甲独立编码\n记录原句与理由","x":292,"y":42,"w":214,"h":82,"bold":true},
+          {"id":"b","text":"乙独立编码\n记录原句与理由","x":292,"y":288,"w":214,"h":82,"bold":true},
+          {"id":"compare","text":"编码是否\n一致？","x":576,"y":128,"w":226,"h":156,"shape":"diamond","bold":true},
+          {"id":"keep","text":"归档一致的编码\n保留两份原始记录","x":934,"y":165,"w":254,"h":82,"fill":"DFF3EF","color":"006C70","stroke":"006C70","bold":true},
+          {"id":"review","text":"核对分歧原句\n允许修订一次手册","x":578,"y":354,"w":222,"h":82,"fill":"FFF0E5","color":"903A0B","stroke":"BF450E","bold":true},
+          {"id":"unresolved","text":"保留两种解释\n单列未解决的分歧","x":934,"y":354,"w":254,"h":82,"fill":"FCEDEB","color":"9E2026","stroke":"B82025","bold":true},
+          {"id":"same","text":"是","x":834,"y":164,"w":62,"h":33,"label":true,"color":"006C70","bold":true},
+          {"id":"different","text":"否","x":705,"y":299,"w":52,"h":32,"label":true,"color":"A53D0A","bold":true},
+          {"id":"again","text":"仍有分歧","x":810,"y":349,"w":112,"h":34,"label":true,"color":"9E2026","pt":14},
+          {"id":"first","text":"首次分歧时修订手册，双方重新独立编码","x":145,"y":448,"w":508,"h":37,"label":true,"color":"923B0D","pt":15}
+        ],
+        "edges": [
+          {"from":"source","to":"a","out":"right","in":"left"},
+          {"from":"source","to":"b","out":"right","in":"left"},
+          {"from":"a","to":"compare","out":"right","in":"left"},
+          {"from":"b","to":"compare","out":"right","in":"left"},
+          {"from":"compare","to":"keep","color":"006C70"},
+          {"from":"compare","to":"review","out":"bottom","in":"top","color":"BF450E"},
+          {"from":"review","to":"source","out":"bottom","in":"bottom","offset":60,"dash":true,"color":"BF450E"},
+          {"from":"review","to":"unresolved","color":"B82025"}
+        ]
+      }
+    },
+    "footer":"虚构的研究方案。实线表示处理顺序，虚线表示按修订后的手册重编。研究者保留原始意见和版本记录。",
+    "notes":"本例仅演示一种有停止条件的复核流程。一次修订是示例约定。用于其他研究时，请按实际规程改写条件。"
+  }]
+}
