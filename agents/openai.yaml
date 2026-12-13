@@ -1,4 +1,7 @@
 interface:
   display_name: "科研 PPT"
-  short_description: "用原始证据组织科研汇报，自适应图文排版并核验可编辑的演示文稿"
-  default_prompt: "请用 $research-ppt 根据我的材料制作一份可编辑的科研 PPT，保留关键证据与适用条件。"
+  short_description: "制作和修改可编辑的科研演示文稿，绘制技术路线、设备原理图和数据图表"
+  default_prompt: "请用 $research-ppt 根据我的材料制作可编辑的科研 PPT，按需要组合原图、公式、数据和技术路线。"
+
+policy:
+  allow_implicit_invocation: false
